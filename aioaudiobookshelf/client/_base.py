@@ -170,7 +170,9 @@ class BaseClient:
             raise NotFoundError
         raise ApiError(f"API GET call to {endpoint} failed.")
 
-    async def _patch(self, endpoint: str, data: dict[str, Any] | None = None) -> bytes:
+    async def _patch(
+        self, endpoint: str, data: dict[str, Any] | list[dict[str, Any]] | None = None
+    ) -> bytes:
         """PATCH request to abs api."""
 
         async def _request() -> ClientResponse:

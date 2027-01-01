@@ -38,3 +38,12 @@ class ItemsInProgressResponse(_BaseModel):
     """
 
     library_items: Annotated[list[ShelfLibraryItemMinified], Alias("libraryItems")]
+
+
+@dataclass(kw_only=True)
+class FinishedStateUpdate(_BaseModel):
+    """FinishedStateUpdate."""
+
+    library_item_id: Annotated[str, Alias("libraryItemId")]
+    episode_id: Annotated[str | None, Alias("episodeId")] = None
+    is_finished: Annotated[bool, Alias("isFinished")]

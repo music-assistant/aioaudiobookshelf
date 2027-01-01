@@ -8,6 +8,7 @@ from aioaudiobookshelf.client._base import BaseClient
 from aioaudiobookshelf.exceptions import NotFoundError
 from aioaudiobookshelf.schema.audio import AudioBookmark
 from aioaudiobookshelf.schema.calls_me import (
+    FinishedStateUpdate,
     ItemsInProgressResponse,
     MeListeningSessionsParameters,
     MeListeningSessionsResponse,
@@ -65,7 +66,17 @@ class MeClient(BaseClient):
             return None
         return MediaProgress.from_json(response)
 
-    # batch create/ update media progress
+    async def update_my_finished_states_batch(self, *, items: list[FinishedStateUpdate]) -> None:
+        """Mark several media items as finished or not finished in one call.
+
+        Abs answers with success even if it refused some of the items, and only logs those.
+        Marking an unfinished item as not finished keeps its position.
+        A podcast needs its episode id, abs before v2.33.0 crashes without it.
+        """
+        if not items:
+            # abs refuses an empty list
+            return
+        await self._patch("/api/me/progress/batch/update", data=[item.to_dict() for item in items])
 
     async def update_my_media_progress(
         self,
