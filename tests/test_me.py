@@ -7,6 +7,7 @@ from typing import Any
 import pytest
 
 from aioaudiobookshelf.client.me import MeClient
+from aioaudiobookshelf.schema.calls_me import FinishedStateUpdate
 
 from .helpers import RecordingSession, make_client
 
@@ -50,6 +51,35 @@ async def test_finished_item_sends_no_progress() -> None:
     )
 
     assert session.payloads == [{"isFinished": True}]
+
+
+async def test_finished_states_go_out_in_one_call() -> None:
+    """Books and episodes share one call, and an empty list, which abs refuses, sends none."""
+    session = RecordingSession(body=b"OK", content_type="text/plain")
+    client = make_client(MeClient, session)
+
+    await client.update_my_finished_states_batch(items=[])
+    assert session.calls == []
+
+    await client.update_my_finished_states_batch(
+        items=[
+            FinishedStateUpdate(library_item_id="book_1", is_finished=True),
+            FinishedStateUpdate(
+                library_item_id="podcast_1", episode_id="episode_1", is_finished=False
+            ),
+        ]
+    )
+
+    assert session.urls == ["http://abs.local/api/me/progress/batch/update"]
+    (payload,) = session.payloads
+    assert payload[0]["libraryItemId"] == "book_1"
+    assert payload[0].get("episodeId") is None
+    assert payload[0]["isFinished"] is True
+    assert payload[1] == {
+        "libraryItemId": "podcast_1",
+        "episodeId": "episode_1",
+        "isFinished": False,
+    }
 
 
 async def test_items_in_progress_asks_abs_for_its_own_limit() -> None:
